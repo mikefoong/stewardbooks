@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+
+{% block title %}Kakeibo review · StewardBooks{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl px-6 py-10">
+
+  <!-- Heading -->
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Kakeibo · Mindful household ledger</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Kakeibo review</h1>
+      <p class="mt-1 text-sm text-slate-500">{{ report.month_label }} · four spending categories, monthly plan and reflection</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}"
+       class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+      <span aria-hidden="true">&larr;</span> Back to ledger
+    </a>
+  </div>
+
+  <!-- Month navigator -->
+  <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+    <a href="{{ url_for('kakeibo', month=report.prev_month) }}"
+       class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900">
+      <span aria-hidden="true">&larr;</span> {{ report.prev_month_label }}
+    </a>
+    <form method="get" action="{{ url_for('kakeibo') }}" class="flex flex-wrap items-center gap-2">
+      <label for="kakeibo-month" class="text-xs font-semibold text-slate-500">Month</label>
+      <input id="kakeibo-month" name="month" type="month" value="{{ month }}"
+             class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+      <button type="submit"
+              class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+        View month
+      </button>
+    </form>
+    <a href="{{ url_for('kakeibo', month=report.next_month) }}"
+       class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900">
+      {{ report.next_month_label }} <span aria-hidden="true">&rarr;</span>
+    </a>
+  </div>
+  <div class="mt-3 flex flex-wrap items-center gap-1.5" aria-label="Months with activity">
+    <span class="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Months</span>
+    {% for item in available_months %}
+      <a href="{{ url_for('kakeibo', month=item.key) }}"
+         class="rounded-full border px-2.5 py-1 text-[11px] font-medium transition {% if item.key == month %}border-brand-200 bg-brand-50 text-brand-700{% else %}border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900{% endif %}"
+         {% if item.key == month %}aria-current="page"{% endif %}>{{ item.label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if ledger_error %}
+    <div role="alert" class="mt-8 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <p class="font-semibold">Ledger unavailable</p>
+      <p class="mt-1">{{ ledger_error }}</p>
+      <p class="mt-2 text-xs">Your Kakeibo review can't be viewed or saved until the encrypted ledger passes its integrity check.</p>
+    </div>
+  {% else %}
+
+    {% if error %}
+      <div role="alert" class="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <!-- Cycle status -->
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Kakeibo cycle status">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="max-w-2xl">
+          <p class="text-sm font-semibold text-slate-900">Kakeibo is a mindful Japanese household ledger.</p>
+          <p class="mt-1 text-xs leading-relaxed text-slate-500">
+            Hani Motoko created the method in 1904. At the start of the month write your income, fixed expenses and
+            savings goal; each day write every expense into one of the four categories; at month's end answer all four
+            reflection questions and choose one concrete change for next month.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold {% if report.plan.source == 'saved' %}border-brand-100 bg-brand-50 text-brand-700{% else %}border-slate-200 bg-slate-50 text-slate-600{% endif %}">
+            {{ report.plan_source_label }}
+          </span>
+          {% if report.is_complete %}
+            <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">Cycle complete · 4/4 reflected</span>
+          {% else %}
+            <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">Reflection {{ report.reflected_count }}/4 answered</span>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <!-- Four Kakeibo spending categories -->
+    <section class="mt-6" aria-labelledby="kakeibo-categories-heading">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="kakeibo-categories-heading" class="text-base font-semibold text-slate-900">This month in Kakeibo format</h2>
+          <p class="mt-0.5 text-xs text-slate-400">Spending recorded in {{ report.month_label }} across the four non-negotiable groups</p>
+        </div>
+        <span class="text-xs text-slate-400">{{ report.transaction_count }} transaction{{ '' if report.transaction_count == 1 else 's' }} this month</span>
+      </div>
+
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {% for group in report.groups %}
+          <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="h-1.5 w-full {% if group.key == 'needs' %}bg-emerald-500{% elif group.key == 'wants' %}bg-amber-500{% elif group.key == 'culture' %}bg-violet-500{% else %}bg-rose-500{% endif %}"></div>
+            <div class="p-5">
+              <div class="flex items-baseline justify-between gap-2">
+                <h3 class="text-sm font-semibold text-slate-900">{{ group.label }}</h3>
+                <span class="text-[11px] tabular-nums text-slate-400">{{ group.pct_display }} of spending</span>
+              </div>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">{{ group.description }} · {{ group.examples }}</p>
+              <p class="mt-3 text-2xl font-bold tracking-tight tabular-nums text-slate-900">{{ group.spent_display }}</p>
+              <p class="mt-0.5 text-[11px] text-slate-400">{{ group.count }} entr{{ 'y' if group.count == 1 else 'ies' }}</p>
+              <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="{{ group.label }} share of spending" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ group.pct_value }}" aria-valuetext="{{ group.pct_display }} of spending">
+                <div class="h-full rounded-full {% if group.key == 'needs' %}bg-emerald-500{% elif group.key == 'wants' %}bg-amber-500{% elif group.key == 'culture' %}bg-violet-500{% else %}bg-rose-500{% endif %}" style="width: {{ group.width }}%"></div>
+              </div>
+              {% if group.subcategories %}
+                <ul class="mt-3 space-y-1 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
+                  {% for sub in group.subcategories %}
+                    <li class="flex items-center justify-between gap-2">
+                      <span class="min-w-0 truncate">{{ sub.label }}</span>
+                      <span class="shrink-0 tabular-nums text-slate-700">{{ sub.spent_display }}</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      {% if report.unclassified %}
+        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <p class="font-semibold">Legacy categories not yet in a Kakeibo group</p>
+          <p class="mt-1 text-xs leading-relaxed">
+            {{ report.unclassified_total_display }} across {{ report.unclassified_count }} entr{{ 'y' if report.unclassified_count == 1 else 'ies' }} is outside the four groups.
+            Pick a Kakeibo category in the transactions list below and save to bring it into the method.
+          </p>
+          <ul class="mt-2 flex flex-wrap gap-2">
+            {% for item in report.unclassified %}
+              <li class="rounded-full border border-amber-200 bg-white px-2.5 py-1 text-[11px] font-medium tabular-nums text-amber-800">{{ item.account }} · {{ item.spent_display }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Evaluation -->
+    <section class="mt-6 grid gap-4 lg:grid-cols-2" aria-labelledby="kakeibo-evaluation-heading">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="kakeibo-evaluation-heading" class="text-base font-semibold text-slate-900">Monthly evaluation</h2>
+          <span class="text-[11px] font-medium text-slate-400">{{ report.plan_source_label }}</span>
+        </div>
+        <dl class="mt-4 space-y-2.5 text-sm">
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-slate-500">Actual income recorded this month</dt>
+            <dd class="font-semibold tabular-nums text-emerald-600">{{ report.actual_income_display }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-slate-500">Planned monthly income</dt>
+            <dd class="font-semibold tabular-nums text-slate-900">{{ report.plan.total_monthly_income_display }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-slate-500">Fixed expenses in plan</dt>
+            <dd class="font-semibold tabular-nums text-slate-900">{{ report.plan.fixed_expenses_display }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-slate-500">Fixed costs detected in transactions</dt>
+            <dd class="font-semibold tabular-nums text-slate-900">{{ report.fixed_detected_display }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-slate-500">Savings goal (pay yourself first)</dt>
+            <dd class="font-semibold tabular-nums text-slate-900">{{ report.plan.savings_goal_display }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4 border-t border-slate-100 pt-2.5">
+            <dt class="text-slate-600">Disposable allowance</dt>
+            <dd class="font-bold tabular-nums {% if report.plan.disposable_allowance < 0 %}text-rose-600{% else %}text-slate-900{% endif %}">{{ report.plan.disposable_allowance_display }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-slate-500">Total spending this month</dt>
+            <dd class="font-semibold tabular-nums text-rose-600">{{ report.total_spending_display }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-slate-500">Remaining disposable allowance</dt>
+            <dd class="font-semibold tabular-nums {% if report.remaining_is_negative %}text-rose-600{% else %}text-emerald-600{% endif %}">{{ report.remaining_allowance_display }}</dd>
+          </div>
+        </dl>
+
+        <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-slate-700">Savings outlook</span>
+            <span class="tabular-nums text-slate-500">{{ report.savings_after_spending_display }} left after spending · goal {{ report.plan.savings_goal_display }}</span>
+          </div>
+          <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Savings goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ report.savings_progress_display }}" aria-valuetext="{{ report.savings_progress_display }} of savings goal">
+            <div class="h-full rounded-full {% if report.savings_progress >= 100 %}bg-emerald-500{% elif report.savings_progress > 0 %}bg-brand-500{% else %}bg-rose-400{% endif %}" style="width: {{ report.savings_progress_width }}%"></div>
+          </div>
+          <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
+            {% if report.plan.savings_goal <= 0 %}
+              Set a savings goal before you spend to see your progress.
+            {% elif report.savings_after_spending >= report.plan.savings_goal %}
+              On track: the income left after spending covers your savings goal.
+            {% elif report.actual_income <= 0 %}
+              No income transactions are recorded for {{ report.month_label }} yet; record income or adjust the plan.
+            {% else %}
+              Shortfall of {{ report.savings_gap_display }} against your savings goal. Consider one concrete change for next month.
+            {% endif %}
+          </p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="text-base font-semibold text-slate-900">Evaluation &amp; insights</h2>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500">
+          Generated from your ledger for {{ report.month_label }}. Update the plan and answers below to record your review.
+        </p>
+        <ul class="mt-4 space-y-2.5">
+          {% for insight in report.insights %}
+            <li class="flex items-start gap-2.5 text-sm leading-relaxed text-slate-600">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" aria-hidden="true"></span>
+              <span>{{ insight }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="mt-5 rounded-xl bg-brand-50 px-4 py-3 text-xs leading-relaxed text-brand-800">
+          A Kakeibo cycle is complete only when all four reflection questions are answered with a concrete improvement for next month.
+        </div>
+      </div>
+    </section>
+
+    <!-- Review form -->
+    <form id="kakeibo-form" action="{{ url_for('kakeibo') }}" method="post" class="mt-6 space-y-6" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="month" value="{{ month }}" />
+
+      <!-- Start of month plan -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="plan-heading">
+        <h2 id="plan-heading" class="text-base font-semibold text-slate-900">Start of month · plan</h2>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500">
+          Write your total income, fixed expenses and savings goal before you spend.
+          {% if report.plan.source == 'evaluated' %}These values were evaluated from your current transactions — check and update what's needed.{% else %}Update any figure that changed.{% endif %}
+        </p>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label for="kakeibo-income" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Total monthly income</label>
+            <div class="relative mt-1.5">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" aria-hidden="true">$</span>
+              <input id="kakeibo-income" name="total_monthly_income" type="number" inputmode="decimal" step="0.01" min="0"
+                     value="{{ form.total_monthly_income }}" placeholder="0.00"
+                     class="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-7 pr-3 text-sm tabular-nums text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Q1: How much money do I have? · recorded income this month: {{ report.actual_income_display }}</p>
+          </div>
+          <div>
+            <label for="kakeibo-fixed" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Fixed expenses</label>
+            <div class="relative mt-1.5">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" aria-hidden="true">$</span>
+              <input id="kakeibo-fixed" name="fixed_expenses" type="number" inputmode="decimal" step="0.01" min="0"
+                     value="{{ form.fixed_expenses }}" placeholder="0.00"
+                     class="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-7 pr-3 text-sm tabular-nums text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Rent, utilities, bills and other fixed costs. Detected from Needs: {{ report.fixed_detected_display }}</p>
+          </div>
+          <div>
+            <label for="kakeibo-savings" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Savings goal</label>
+            <div class="relative mt-1.5">
+              <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" aria-hidden="true">$</span>
+              <input id="kakeibo-savings" name="savings_goal" type="number" inputmode="decimal" step="0.01" min="0"
+                     value="{{ form.savings_goal }}" placeholder="0.00"
+                     class="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-7 pr-3 text-sm tabular-nums text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Q2: How much would I like to save? Pay yourself first.</p>
+          </div>
+          <div>
+            <p class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Disposable allowance</p>
+            <div class="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-900" aria-live="polite">
+              <span id="kakeibo-disposable-preview">{{ report.plan.disposable_allowance_display }}</span>
+            </div>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Income − fixed expenses − savings goal. Calculated automatically.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Four reflection questions -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="reflection-heading">
+        <h2 id="reflection-heading" class="text-base font-semibold text-slate-900">End of month · four reflection questions</h2>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500">
+          Answer all four questions to close the feedback loop. Q4 must be one concrete change for next month — avoid vague promises such as "spend less".
+        </p>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="reflection-q1" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Q1 · How much money do I have?</label>
+            <textarea id="reflection-q1" name="reflection_q1" rows="2" maxlength="600"
+                      class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm leading-relaxed text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                      placeholder="Record your total available monthly income.">{{ form.reflection_q1 }}</textarea>
+            <p class="mt-1 text-[11px] text-slate-400">Complete this step at the start of each month.</p>
+          </div>
+          <div>
+            <label for="reflection-q2" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Q2 · How much would I like to save?</label>
+            <textarea id="reflection-q2" name="reflection_q2" rows="2" maxlength="600"
+                      class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm leading-relaxed text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                      placeholder="Set your savings target before you spend.">{{ form.reflection_q2 }}</textarea>
+            <p class="mt-1 text-[11px] text-slate-400">Pay yourself first.</p>
+          </div>
+          <div>
+            <label for="reflection-q3" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Q3 · How much am I spending?</label>
+            <textarea id="reflection-q3" name="reflection_q3" rows="2" maxlength="600"
+                      class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm leading-relaxed text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                      placeholder="Log every transaction into the four categories.">{{ form.reflection_q3 }}</textarea>
+            <p class="mt-1 text-[11px] text-slate-400">Do this mindfully each day throughout the month.</p>
+          </div>
+          <div>
+            <label for="reflection-q4" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Q4 · How can I improve?</label>
+            <textarea id="reflection-q4" name="reflection_q4" rows="2" maxlength="600"
+                      class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm leading-relaxed text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                      placeholder="e.g. Pack lunch on weekdays">{{ form.reflection_q4 }}</textarea>
+            <p class="mt-1 text-[11px] text-slate-400">One concrete change for next month, not a vague promise.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- This month's transactions / reclassification -->
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="kakeibo-transactions-heading">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-6 py-4">
+          <div>
+            <h2 id="kakeibo-transactions-heading" class="text-base font-semibold text-slate-900">Transactions this month</h2>
+            <p class="mt-0.5 text-xs text-slate-400">Every expense belongs to one Kakeibo group; add a sub-category inside it if useful</p>
+          </div>
+          <span class="text-xs font-medium text-slate-400">{{ tx_rows | length }} transaction{{ '' if tx_rows | length == 1 else 's' }}</span>
+        </div>
+
+        {% if tx_rows %}
+          <ul class="divide-y divide-slate-100">
+            {% for tx in tx_rows %}
+              <li class="px-6 py-4">
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div class="flex min-w-0 items-start gap-3">
+                    <span class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold {% if tx.kind == 'expense' %}bg-rose-50 text-rose-600{% elif tx.kind == 'income' %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">{{ tx.kind_label }}</span>
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-medium text-slate-900">{{ tx.description }}</p>
+                      <p class="mt-0.5 truncate text-xs text-slate-400">{{ tx.date }} · {{ tx.detail }}</p>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 lg:justify-end">
+                    <p class="shrink-0 text-sm font-semibold tabular-nums {{ tx.amount_class }}">{{ tx.amount_display }}</p>
+                    {% if tx.is_expense %}
+                      <label for="tx-group-{{ tx.index }}" class="sr-only">Kakeibo category for {{ tx.description }}</label>
+                      <select id="tx-group-{{ tx.index }}" name="tx_group_{{ tx.index }}"
+                              class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                        <option value="" {{ 'selected' if not tx.kakeibo_category }}>Unclassified…</option>
+                        {% for key, meta in kakeibo_categories.items() %}
+                          <option value="{{ key }}" {{ 'selected' if tx.kakeibo_category == key }}>{{ meta.label }}</option>
+                        {% endfor %}
+                      </select>
+                      <label for="tx-sub-{{ tx.index }}" class="sr-only">Sub-category for {{ tx.description }}</label>
+                      <input id="tx-sub-{{ tx.index }}" name="tx_sub_{{ tx.index }}" type="text" maxlength="80" value="{{ tx.subcategory }}"
+                             placeholder="Sub-category" list="kakeibo-subcategories"
+                             class="w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+                    {% endif %}
+                    <a href="{{ url_for('edit_transaction', index=tx.index) }}"
+                       class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
+                       aria-label="Edit {{ tx.description }}">Edit</a>
+                  </div>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+          <datalist id="kakeibo-subcategories">
+            <option value="Food"></option>
+            <option value="Groceries"></option>
+            <option value="Rent"></option>
+            <option value="Utilities"></option>
+            <option value="Transport"></option>
+            <option value="Medicine"></option>
+            <option value="Dining Out"></option>
+            <option value="Clothes"></option>
+            <option value="Hobbies"></option>
+            <option value="Entertainment"></option>
+            <option value="Books"></option>
+            <option value="Courses"></option>
+            <option value="Museums"></option>
+            <option value="Concerts"></option>
+            <option value="Home Repairs"></option>
+            <option value="Medical Fees"></option>
+          </datalist>
+        {% else %}
+          <div class="px-6 py-10 text-center">
+            <p class="text-sm font-semibold text-slate-900">No transactions recorded for {{ report.month_label }} yet</p>
+            <p class="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
+              Add expenses, income or transfers in the ledger, then return here to see the Kakeibo evaluation.
+            </p>
+            <a href="{{ url_for('dashboard') }}"
+               class="mt-4 inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700">
+              Go to ledger
+            </a>
+          </div>
+        {% endif %}
+      </section>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="submit"
+                class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2">
+          Save Kakeibo review
+        </button>
+        <a href="{{ url_for('dashboard') }}"
+           class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+          Cancel
+        </a>
+        <p class="text-xs leading-relaxed text-slate-400">Saved atomically in your encrypted, SHA-256-verified ledger.</p>
+      </div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var income = document.getElementById("kakeibo-income");
+  var fixed = document.getElementById("kakeibo-fixed");
+  var savings = document.getElementById("kakeibo-savings");
+  var preview = document.getElementById("kakeibo-disposable-preview");
+  if (!income || !fixed || !savings || !preview) return;
+
+  function parseValue(input) {
+    var value = parseFloat(input.value);
+    return isFinite(value) ? value : 0;
+  }
+
+  function formatMoney(value) {
+    var sign = value < 0 ? "-" : "";
+    return sign + "$" + Math.abs(value).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function sync() {
+    var allowance = parseValue(income) - parseValue(fixed) - parseValue(savings);
+    preview.textContent = formatMoney(allowance);
+    preview.classList.toggle("text-rose-600", allowance < 0);
+    preview.classList.toggle("text-slate-900", allowance >= 0);
+  }
+
+  [income, fixed, savings].forEach(function (input) {
+    input.addEventListener("input", sync);
+  });
+  sync();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+# StewardBooks Nginx Configuration
+# Copy to /etc/nginx/sites-available/stewardbooks and enable
+
+server {
+    listen 80;
+    server_name books.yourdomain.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name books.yourdomain.com;
+
+    # SSL (managed by Certbot)
+    ssl_certificate /etc/letsencrypt/live/books.yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/books.yourdomain.com/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    # Security headers
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    root /var/www/stewardbooks;
+    index index.html;
+
+    # Serve static files directly (performance)
+    location /static/ {
+        alias /var/www/stewardbooks/static/;
+        expires 30d;
+        access_log off;
+    }
+
+    # Proxy to Gunicorn (unix socket recommended)
+    location / {
+        proxy_pass http://unix:/run/stewardbooks.sock;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Prefix /;
+
+        # Timeout settings
+        proxy_read_timeout 300;
+        proxy_connect_timeout 60;
+        proxy_send_timeout 300;
+
+        # Security
+        proxy_hide_header X-Powered-By;
+    }
+
+    # Rate limiting on auth endpoints (prevent brute force on magic links)
+    limit_req_zone $binary_remote_addr zone=auth_limit:10m rate=10r/m;
+    location ~ ^/(login|register|auth/verify) {
+        limit_req zone=auth_limit burst=5 nodelay;
+        proxy_pass http://unix:/run/stewardbooks.sock;
+        # ... same proxy settings as above
+    }
+
+    # Logging
+    access_log /var/log/nginx/stewardbooks.access.log;
+    error_log /var/log/nginx/stewardbooks.error.log;
+}

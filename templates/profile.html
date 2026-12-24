@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Profile · StewardBooks{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-5xl px-6 py-10">
+
+  <!-- Heading -->
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Account</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Profile</h1>
+      <p class="mt-1 text-sm text-slate-500">Your personal details for this StewardBooks account.</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}"
+       class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+      <span aria-hidden="true">&larr;</span> Back to ledger
+    </a>
+  </div>
+
+  <div class="mt-8 grid items-start gap-6 lg:grid-cols-3">
+
+    <!-- Profile form -->
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2" aria-labelledby="profile-form-heading">
+      <div class="border-b border-slate-100 px-6 py-4">
+        <h2 id="profile-form-heading" class="text-base font-semibold text-slate-900">Personal information</h2>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500">
+          Add your name and address. All fields are optional — leave a field blank to clear it.
+        </p>
+      </div>
+
+      <form id="profile-form" action="{{ url_for('profile') }}" method="post" class="space-y-6 p-6" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        {% if error %}
+          <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+            {{ error }}
+          </div>
+        {% endif %}
+
+        <!-- Identity -->
+        <div role="group" aria-labelledby="identity-heading">
+          <h3 id="identity-heading" class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Identity</h3>
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="profile-full-name" class="mb-1.5 block text-xs font-semibold text-slate-600">Full name</label>
+              <input id="profile-full-name" name="full_name" type="text" autocomplete="name"
+                     maxlength="{{ profile_limits.full_name }}" value="{{ profile.full_name }}"
+                     placeholder="e.g. Alex Morgan"
+                     class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
+              <label for="profile-phone" class="mb-1.5 block text-xs font-semibold text-slate-600">Phone</label>
+              <input id="profile-phone" name="phone" type="tel" autocomplete="tel"
+                     maxlength="{{ profile_limits.phone }}" value="{{ profile.phone }}"
+                     placeholder="Optional"
+                     class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Address -->
+        <div role="group" aria-labelledby="address-heading" class="border-t border-slate-100 pt-5">
+          <h3 id="address-heading" class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Address</h3>
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label for="profile-address-line1" class="mb-1.5 block text-xs font-semibold text-slate-600">Address line 1</label>
+              <input id="profile-address-line1" name="address_line1" type="text" autocomplete="address-line1"
+                     maxlength="{{ profile_limits.address_line1 }}" value="{{ profile.address_line1 }}"
+                     placeholder="Street address, P.O. box"
+                     class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="profile-address-line2" class="mb-1.5 block text-xs font-semibold text-slate-600">
+                Address line 2 <span class="font-normal text-slate-400">(optional)</span>
+              </label>
+              <input id="profile-address-line2" name="address_line2" type="text" autocomplete="address-line2"
+                     maxlength="{{ profile_limits.address_line2 }}" value="{{ profile.address_line2 }}"
+                     placeholder="Apartment, suite, unit"
+                     class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
+              <label for="profile-city" class="mb-1.5 block text-xs font-semibold text-slate-600">City</label>
+              <input id="profile-city" name="city" type="text" autocomplete="address-level2"
+                     maxlength="{{ profile_limits.city }}" value="{{ profile.city }}"
+                     placeholder="City"
+                     class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
+              <label for="profile-state" class="mb-1.5 block text-xs font-semibold text-slate-600">State / region</label>
+              <input id="profile-state" name="state" type="text" autocomplete="address-level1"
+                     maxlength="{{ profile_limits.state }}" value="{{ profile.state }}"
+                     placeholder="State, province or region"
+                     class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
+              <label for="profile-postal-code" class="mb-1.5 block text-xs font-semibold text-slate-600">Postal code</label>
+              <input id="profile-postal-code" name="postal_code" type="text" autocomplete="postal-code"
+                     maxlength="{{ profile_limits.postal_code }}" value="{{ profile.postal_code }}"
+                     placeholder="ZIP or postal code"
+                     class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
+              <label for="profile-country" class="mb-1.5 block text-xs font-semibold text-slate-600">Country</label>
+              <input id="profile-country" name="country" type="text" autocomplete="country-name"
+                     maxlength="{{ profile_limits.country }}" value="{{ profile.country }}"
+                     placeholder="Country"
+                     class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
+          <button type="submit"
+                  class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2">
+            Save profile
+          </button>
+          <a href="{{ url_for('profile') }}"
+             class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+            Discard changes
+          </a>
+        </div>
+      </form>
+    </section>
+
+    <!-- Account summary -->
+    <aside class="space-y-6">
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="account-heading">
+        <h2 id="account-heading" class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Account</h2>
+        <div class="mt-4 flex items-center gap-3">
+          <div class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-600 text-base font-semibold text-white" aria-hidden="true">
+            {{ (user.email[:1] or "?") | upper }}
+          </div>
+          <div class="min-w-0">
+            <p class="truncate text-sm font-semibold text-slate-900">{{ profile.full_name or "No name added yet" }}</p>
+            <p class="truncate text-xs text-slate-500">{{ user.email }}</p>
+          </div>
+        </div>
+        <dl class="mt-5 space-y-3 border-t border-slate-100 pt-4 text-xs">
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-slate-400">Member since</dt>
+            <dd class="font-medium tabular-nums text-slate-700">{{ member_since }}</dd>
+          </div>
+          {% if updated_at %}
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-slate-400">Last updated</dt>
+              <dd class="font-medium tabular-nums text-slate-700"><time datetime="{{ updated_at }}">{{ updated_at }}</time></dd>
+            </div>
+          {% endif %}
+        </dl>
+        <p class="mt-4 text-[11px] leading-relaxed text-slate-400">
+          Your email address identifies your account and can't be changed here.
+        </p>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="privacy-heading">
+        <div class="flex items-center gap-2 text-slate-700">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+          </svg>
+          <h2 id="privacy-heading" class="text-sm font-semibold text-slate-900">Privacy</h2>
+        </div>
+        <p class="mt-2 text-xs leading-relaxed text-slate-500">
+          Personal details are stored in this server's local account database. Your
+          transactions and budgets stay separate in your GPG-encrypted,
+          SHA-256-verified ledger.
+        </p>
+      </section>
+    </aside>
+
+  </div>
+</div>
+{% endblock %}

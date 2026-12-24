@@ -1,0 +1,38 @@
+[Unit]
+Description=StewardBooks Personal Finance (Kakeibo)
+After=network.target
+
+[Service]
+Type=simple
+User=stewardbooks
+Group=stewardbooks
+WorkingDirectory=/var/www/stewardbooks
+EnvironmentFile=/var/www/stewardbooks/.env
+
+# Use gunicorn with unix socket (recommended)
+ExecStart=/var/www/stewardbooks/.venv/bin/gunicorn \
+    --workers 3 \
+    --worker-class sync \
+    --bind unix:/run/stewardbooks.sock \
+    --umask 007 \
+    --log-level info \
+    --access-logfile - \
+    app:app
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/www/stewardbooks/instance /run
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Install]
+WantedBy=multi-user.target

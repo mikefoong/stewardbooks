@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Edit transaction · StewardBooks{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-5xl px-6 py-10">
+
+  <!-- Heading -->
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Kakeibo · Personal finance</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Edit transaction</h1>
+      <p class="mt-1 text-sm text-slate-500">Update the details of a recorded entry in your encrypted ledger</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}"
+       class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+      <span aria-hidden="true">&larr;</span> Back to ledger
+    </a>
+  </div>
+
+  <div class="mt-8 grid items-start gap-6 lg:grid-cols-5">
+
+    <!-- Edit form -->
+    <section class="lg:col-span-3">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="text-base font-semibold text-slate-900">Transaction details</h2>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500">
+          Change any field and save. The entry stays a balanced double-entry Ledger transaction.
+        </p>
+
+        {% if error %}
+          <div role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+            {{ error }}
+          </div>
+        {% endif %}
+
+        <form id="transaction-form" action="{{ url_for('edit_transaction', index=index) }}" method="post" class="mt-5 space-y-4" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <!-- Type selector -->
+          <div class="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Transaction type">
+            <label class="cursor-pointer">
+              <input type="radio" name="kind" value="expense" class="peer sr-only" {{ 'checked' if form.kind != 'income' and form.kind != 'transfer' }} />
+              <span class="block rounded-md px-2 py-1.5 text-center text-xs font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">Expense</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="kind" value="income" class="peer sr-only" {{ 'checked' if form.kind == 'income' }} />
+              <span class="block rounded-md px-2 py-1.5 text-center text-xs font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">Income</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="kind" value="transfer" class="peer sr-only" {{ 'checked' if form.kind == 'transfer' }} />
+              <span class="block rounded-md px-2 py-1.5 text-center text-xs font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">Transfer</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="tx-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Date</label>
+              <input id="tx-date" name="date" type="date" required value="{{ form.date }}"
+                     class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
+              <label for="tx-amount" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Amount</label>
+              <div class="relative mt-1.5">
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" aria-hidden="true">$</span>
+                <input id="tx-amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required
+                       placeholder="0.00" value="{{ form.amount }}"
+                       class="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-7 pr-3 text-sm tabular-nums text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="tx-description" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Description</label>
+            <input id="tx-description" name="description" type="text" required maxlength="160"
+                   value="{{ form.description }}"
+                   class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+          </div>
+
+          <div>
+            <label id="account-label" for="tx-account" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {{ 'From account' if form.kind == 'transfer' else ('Deposited to' if form.kind == 'income' else 'Paid from') }}
+            </label>
+            <select id="tx-account" name="account" required
+                    class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <option value="" disabled {{ 'selected' if not form.account }}>Select account…</option>
+              {% for acct in account_report.accounts %}
+                <option value="{{ acct.account }}" {{ 'selected' if form.account == acct.account }}>{{ acct.label }} · {{ acct.kind_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div id="to-account-field" {% if form.kind != 'transfer' %}hidden{% endif %}>
+            <label for="tx-to-account" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">To account</label>
+            <select id="tx-to-account" name="to_account" {{ 'required' if form.kind == 'transfer' }}
+                    class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <option value="" {{ 'selected' if not form.to_account }}>Select destination…</option>
+              {% for acct in account_report.accounts %}
+                <option value="{{ acct.account }}" {{ 'selected' if form.to_account == acct.account }}>{{ acct.label }} · {{ acct.kind_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div id="kakeibo-category-field" {% if form.kind != 'expense' %}hidden{% endif %}>
+            <label for="tx-kakeibo-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Kakeibo category</label>
+            <select id="tx-kakeibo-category" name="kakeibo_category" {{ 'required' if form.kind != 'income' and form.kind != 'transfer' }}
+                    class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <option value="" disabled {{ 'selected' if not form.kakeibo_category }}>Select Kakeibo category…</option>
+              {% for key, meta in kakeibo_categories.items() %}
+                <option value="{{ key }}" {{ 'selected' if form.kakeibo_category == key }}>{{ meta.label }} · {{ meta.examples }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div id="category-field" {% if form.kind == 'transfer' %}hidden{% endif %}>
+            <label id="category-label" for="tx-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {{ 'Income category' if form.kind == 'income' else 'Sub-category (optional)' }}
+            </label>
+            <input id="tx-category" name="category" type="text" list="{{ 'income-suggestions' if form.kind == 'income' else 'expense-suggestions' }}"
+                   value="{{ form.category }}" placeholder="{{ 'Income:Salary' if form.kind == 'income' else 'e.g. Groceries' }}"
+                   class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            <p class="mt-1 text-[11px] text-slate-400">Sub-categories live inside the four Kakeibo groups, e.g. Expenses:Needs:Groceries.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5">
+            <button type="submit"
+                    class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2">
+              Save changes
+            </button>
+            <a href="{{ url_for('dashboard') }}"
+               class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+              Cancel
+            </a>
+          </div>
+        </form>
+
+        <p class="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
+          Saved as a balanced double-entry Ledger entry, hashed with SHA-256 and encrypted with GPG.
+        </p>
+
+        <datalist id="expense-suggestions">
+          <option value="Food"></option>
+          <option value="Groceries"></option>
+          <option value="Rent"></option>
+          <option value="Utilities"></option>
+          <option value="Transport"></option>
+          <option value="Medicine"></option>
+          <option value="Dining Out"></option>
+          <option value="Clothes"></option>
+          <option value="Hobbies"></option>
+          <option value="Entertainment"></option>
+          <option value="Books"></option>
+          <option value="Courses"></option>
+          <option value="Museums"></option>
+          <option value="Concerts"></option>
+          <option value="Home Repairs"></option>
+          <option value="Medical Fees"></option>
+        </datalist>
+        <datalist id="income-suggestions">
+          <option value="Income:Salary"></option>
+          <option value="Income:Freelance"></option>
+          <option value="Income:Interest"></option>
+          <option value="Income:Gifts"></option>
+          <option value="Income:Other"></option>
+        </datalist>
+      </div>
+    </section>
+
+    <!-- Current entry summary -->
+    <aside class="space-y-4 lg:col-span-2">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Currently recorded</p>
+        <p class="mt-2 text-sm font-semibold text-slate-900">{{ original.description }}</p>
+        <p class="mt-1 text-xs text-slate-400">{{ original.date }} · {{ original.detail }}</p>
+        <p class="mt-3 text-xl font-bold tracking-tight tabular-nums {{ original.amount_class }}">{{ original.amount_display }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 text-xs leading-relaxed text-slate-500 shadow-sm">
+        <p class="font-semibold text-slate-700">What happens when you save?</p>
+        <p class="mt-1.5">
+          This entry is replaced in your encrypted ledger, re-sorted by date, and re-verified with its SHA-256 checksum.
+          Other transactions, your accounts and budgets are left untouched.
+        </p>
+      </div>
+    </aside>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("transaction-form");
+  if (!form) return;
+
+  var accountLabel = document.getElementById("account-label");
+  var categoryField = document.getElementById("category-field");
+  var categoryLabel = document.getElementById("category-label");
+  var categoryInput = document.getElementById("tx-category");
+  var kakeiboField = document.getElementById("kakeibo-category-field");
+  var kakeiboSelect = document.getElementById("tx-kakeibo-category");
+  var toAccountField = document.getElementById("to-account-field");
+  var toAccountSelect = document.getElementById("tx-to-account");
+
+  var copy = {
+    expense: { account: "Paid from", category: "Sub-category (optional)", placeholder: "e.g. Groceries", list: "expense-suggestions" },
+    income: { account: "Deposited to", category: "Income category", placeholder: "Income:Salary", list: "income-suggestions" },
+    transfer: { account: "From account" }
+  };
+
+  function sync() {
+    var checked = form.querySelector('input[name="kind"]:checked');
+    var kind = checked ? checked.value : "expense";
+    var c = copy[kind] || copy.expense;
+
+    accountLabel.textContent = c.account;
+
+    if (kind === "transfer") {
+      categoryField.hidden = true;
+      toAccountField.hidden = false;
+      if (toAccountSelect) toAccountSelect.required = true;
+      if (kakeiboField) kakeiboField.hidden = true;
+      if (kakeiboSelect) kakeiboSelect.required = false;
+    } else {
+      categoryField.hidden = false;
+      toAccountField.hidden = true;
+      if (toAccountSelect) toAccountSelect.required = false;
+      categoryLabel.textContent = c.category;
+      categoryInput.placeholder = c.placeholder;
+      categoryInput.setAttribute("list", c.list);
+      if (kind === "expense") {
+        if (kakeiboField) kakeiboField.hidden = false;
+        if (kakeiboSelect) kakeiboSelect.required = true;
+      } else {
+        if (kakeiboField) kakeiboField.hidden = true;
+        if (kakeiboSelect) kakeiboSelect.required = false;
+      }
+    }
+  }
+
+  form.querySelectorAll('input[name="kind"]').forEach(function (radio) {
+    radio.addEventListener("change", sync);
+  });
+  sync();
+})();
+</script>
+{% endblock %}

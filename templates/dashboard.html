@@ -1,0 +1,520 @@
+{% extends "base.html" %}
+
+{% block title %}Ledger · StewardBooks{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-6xl px-6 py-10">
+
+  <!-- Page heading -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Kakeibo · Personal finance</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Ledger</h1>
+      <p class="mt-1 text-sm text-slate-500">Signed in as <a href="{{ url_for('profile') }}" class="font-medium text-brand-600 hover:text-brand-700">{{ current_user.email }}</a></p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      {% if ledger_error %}
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 font-medium text-red-700">
+          Ledger unreadable
+        </span>
+      {% else %}
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-700">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+          </svg>
+          GPG AES-256 · SHA-256 verified
+        </span>
+      {% endif %}
+      <a href="{{ url_for('download_ledger') }}"
+         class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900">
+        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        </svg>
+        Download .ledger
+      </a>
+    </div>
+  </div>
+
+  {% if ledger_error %}
+    <div role="alert" class="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <p class="font-semibold">Ledger unavailable</p>
+      <p class="mt-1">{{ ledger_error }}</p>
+    </div>
+  {% endif %}
+
+  <!-- Summary cards -->
+  <div class="mt-8 grid gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Balance</p>
+      <p class="mt-2 text-2xl font-bold tracking-tight tabular-nums text-slate-900">{{ summary.balance }}</p>
+      <p class="mt-1 text-xs text-slate-400">Assets and liabilities</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Income</p>
+      <p class="mt-2 text-2xl font-bold tracking-tight tabular-nums text-emerald-600">{{ summary.income }}</p>
+      <p class="mt-1 text-xs text-slate-400">All recorded income</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Spending</p>
+      <p class="mt-2 text-2xl font-bold tracking-tight tabular-nums text-rose-600">{{ summary.expenses }}</p>
+      <p class="mt-1 text-xs text-slate-400">{{ summary.count }} transaction{{ '' if summary.count == 1 else 's' }} recorded</p>
+    </div>
+  </div>
+
+  <!-- Kakeibo monthly review -->
+  {% if not ledger_error %}
+    <section class="mt-8" aria-labelledby="kakeibo-heading">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Kakeibo</p>
+            <h2 id="kakeibo-heading" class="mt-0.5 text-base font-semibold text-slate-900">{{ kakeibo_report.month_label }} review</h2>
+            <p class="mt-1 text-xs text-slate-400">Four spending categories · reflection {{ kakeibo_report.reflected_count }}/4 answered</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            {% if kakeibo_report.is_complete %}
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">Reflection complete</span>
+            {% else %}
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700">Reflection incomplete</span>
+            {% endif %}
+            <a href="{{ url_for('kakeibo') }}"
+               class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+              Open Kakeibo review
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {% for group in kakeibo_report.groups %}
+            <div class="rounded-xl border border-slate-200 p-4">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-semibold text-slate-900">{{ group.label }}</p>
+                <span class="text-[11px] tabular-nums text-slate-400">{{ group.pct_display }}</span>
+              </div>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400">{{ group.description }}</p>
+              <p class="mt-2 text-xl font-bold tracking-tight tabular-nums text-slate-900">{{ group.spent_display }}</p>
+              <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="{{ group.label }} share of spending" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ group.pct_value }}" aria-valuetext="{{ group.pct_display }} of spending">
+                <div class="h-full rounded-full {% if group.key == 'needs' %}bg-emerald-500{% elif group.key == 'wants' %}bg-amber-500{% elif group.key == 'culture' %}bg-violet-500{% else %}bg-rose-500{% endif %}" style="width: {{ group.width }}%"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500">
+          <span>Spending this month <span class="font-semibold tabular-nums text-slate-900">{{ kakeibo_report.total_spending_display }}</span></span>
+          <span>Planned income <span class="font-semibold tabular-nums text-slate-900">{{ kakeibo_report.plan.total_monthly_income_display }}</span></span>
+          <span>Disposable allowance <span class="font-semibold tabular-nums text-slate-900">{{ kakeibo_report.plan.disposable_allowance_display }}</span></span>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Accounts / wallets -->
+  {% if not ledger_error %}
+    <section class="mt-8" aria-labelledby="accounts-heading">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="accounts-heading" class="text-base font-semibold text-slate-900">Accounts</h2>
+            <p class="mt-1 text-xs text-slate-400">Banks, e-wallets and cash · opening balances included</p>
+          </div>
+          <a href="{{ url_for('accounts') }}"
+             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-9H6m13.5-4.5h-15A2.25 2.25 0 0 0 2.25 6.75v10.5A2.25 2.25 0 0 0 4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5Z" />
+            </svg>
+            Manage accounts
+          </a>
+        </div>
+
+        {% if account_report.has_accounts %}
+          <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {% for acct in account_report.accounts %}
+              <div class="rounded-xl border border-slate-200 p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-semibold text-slate-900">{{ acct.label }}</p>
+                    <p class="truncate text-[11px] text-slate-400">{{ acct.account }}</p>
+                  </div>
+                  <span class="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{{ acct.kind_label }}</span>
+                </div>
+                <p class="mt-3 text-xl font-bold tracking-tight tabular-nums {% if acct.negative %}text-rose-600{% else %}text-slate-900{% endif %}">{{ acct.balance_display }}</p>
+                <p class="mt-1 text-[11px] tabular-nums text-slate-400">Opening {{ acct.opening_display }} · Activity {{ acct.activity_display }}</p>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+            <span>Total tracked balance <span class="font-semibold tabular-nums text-slate-900">{{ account_report.total_display }}</span></span>
+            <span class="text-slate-400">Opening balances + all transactions</span>
+          </div>
+        {% else %}
+          <div class="mt-5 flex flex-col items-center justify-between gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-5 text-center sm:flex-row sm:text-left">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">No banks or e-wallets yet</p>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-500">Add a bank account or e-wallet with its opening balance, then choose it when recording transactions.</p>
+            </div>
+            <a href="{{ url_for('accounts') }}"
+               class="inline-flex shrink-0 items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700">
+              Add account
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Monthly budgets -->
+  {% if not ledger_error %}
+    <section class="mt-8" aria-labelledby="budgets-heading">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="budgets-heading" class="text-base font-semibold text-slate-900">Budgets</h2>
+            <p class="mt-1 text-xs text-slate-400">{{ budget_report.month_label }} · spending vs monthly limits</p>
+          </div>
+          <a href="{{ url_for('budgets') }}"
+             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
+            </svg>
+            Edit budgets
+          </a>
+        </div>
+
+        {% if budget_report.has_budgets %}
+          <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {% for row in budget_report.rows %}
+              <div class="rounded-xl border border-slate-200 p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-semibold text-slate-900">{{ row.label }}</p>
+                    <p class="truncate text-[11px] text-slate-400">{{ row.account }}</p>
+                  </div>
+                  <span class="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold {% if row.state == 'over' %}border-rose-200 bg-rose-50 text-rose-700{% elif row.state == 'warning' %}border-amber-200 bg-amber-50 text-amber-700{% else %}border-emerald-200 bg-emerald-50 text-emerald-700{% endif %}">
+                    {{ row.state_label }}
+                  </span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between gap-2 text-xs">
+                  <span class="font-semibold tabular-nums text-slate-900">{{ row.spent_display }} <span class="font-normal text-slate-400">of {{ row.budget_display }}</span></span>
+                  <span class="tabular-nums text-slate-400">{{ row.pct_display }}</span>
+                </div>
+                <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="{{ row.label }} budget usage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ row.pct_value }}" aria-valuetext="{{ row.pct_display }} spent">
+                  <div class="h-full rounded-full {% if row.state == 'over' %}bg-rose-500{% elif row.state == 'warning' %}bg-amber-500{% else %}bg-emerald-500{% endif %}" style="width: {{ row.width }}%"></div>
+                </div>
+                <p class="mt-2 text-[11px] tabular-nums {% if row.state == 'over' %}font-medium text-rose-600{% else %}text-slate-400{% endif %}">{{ row.footnote }}</p>
+              </div>
+            {% endfor %}
+          </div>
+
+          {% if budget_report.unbudgeted %}
+            <p class="mt-4 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-500">
+              Unbudgeted this month: <span class="font-semibold tabular-nums text-slate-700">{{ budget_report.unbudgeted_spent_display }}</span>
+              across {{ budget_report.unbudgeted_count }} categor{{ 'y' if budget_report.unbudgeted_count == 1 else 'ies' }}.
+              <a href="{{ url_for('budgets') }}" class="font-semibold text-brand-600 hover:text-brand-700">Add a budget</a>
+            </p>
+          {% endif %}
+
+          <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500">
+            <span>Budgeted spending <span class="font-semibold tabular-nums text-slate-900">{{ budget_report.budgeted_spent_display }}</span> of {{ budget_report.budget_total_display }}</span>
+            <span class="tabular-nums {% if budget_report.remaining_total_phrase == 'over budget' %}font-medium text-rose-600{% endif %}">{{ budget_report.remaining_total_display }} {{ budget_report.remaining_total_phrase }}</span>
+          </div>
+        {% else %}
+          <div class="mt-5 flex flex-col items-center justify-between gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-5 text-center sm:flex-row sm:text-left">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">No monthly budgets yet</p>
+              <p class="mt-0.5 text-xs leading-relaxed text-slate-500">Set limits by expense category and see your current-month spending against them.</p>
+            </div>
+            <a href="{{ url_for('budgets') }}"
+               class="inline-flex shrink-0 items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700">
+              Set budgets
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="mt-8 grid items-start gap-6 lg:grid-cols-5">
+
+    <!-- New transaction -->
+    <section class="lg:col-span-2">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="text-base font-semibold text-slate-900">New transaction</h2>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500">
+          Record anything that happened — an expense, income, or a transfer between accounts.
+        </p>
+
+        {% if error %}
+          <div role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+            {{ error }}
+          </div>
+        {% endif %}
+
+        {% if account_report.has_accounts %}
+        <form id="transaction-form" action="{{ url_for('add_transaction') }}" method="post" class="mt-5 space-y-4" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <!-- Type selector -->
+          <div class="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Transaction type">
+            <label class="cursor-pointer">
+              <input type="radio" name="kind" value="expense" class="peer sr-only" {{ 'checked' if form.kind != 'income' and form.kind != 'transfer' }} />
+              <span class="block rounded-md px-2 py-1.5 text-center text-xs font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">Expense</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="kind" value="income" class="peer sr-only" {{ 'checked' if form.kind == 'income' }} />
+              <span class="block rounded-md px-2 py-1.5 text-center text-xs font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">Income</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="kind" value="transfer" class="peer sr-only" {{ 'checked' if form.kind == 'transfer' }} />
+              <span class="block rounded-md px-2 py-1.5 text-center text-xs font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">Transfer</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="tx-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Date</label>
+              <input id="tx-date" name="date" type="date" required value="{{ form.date }}"
+                     class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div>
+              <label for="tx-amount" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Amount</label>
+              <div class="relative mt-1.5">
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400" aria-hidden="true">$</span>
+                <input id="tx-amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required
+                       placeholder="0.00" value="{{ form.amount }}"
+                       class="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-7 pr-3 text-sm tabular-nums text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="tx-description" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Description</label>
+            <input id="tx-description" name="description" type="text" required maxlength="160"
+                   placeholder="e.g. Groceries at the market" value="{{ form.description }}"
+                   class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+          </div>
+
+          <div>
+            <label id="account-label" for="tx-account" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {{ 'From account' if form.kind == 'transfer' else ('Deposited to' if form.kind == 'income' else 'Paid from') }}
+            </label>
+            <select id="tx-account" name="account" required
+                    class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <option value="" disabled {{ 'selected' if not form.account }}>Select account…</option>
+              {% for acct in account_report.accounts %}
+                <option value="{{ acct.account }}" {{ 'selected' if form.account == acct.account }}>{{ acct.label }} · {{ acct.kind_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div id="to-account-field" {% if form.kind != 'transfer' %}hidden{% endif %}>
+            <label for="tx-to-account" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">To account</label>
+            <select id="tx-to-account" name="to_account" {{ 'required' if form.kind == 'transfer' }}
+                    class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <option value="" {{ 'selected' if not form.to_account }}>Select destination…</option>
+              {% for acct in account_report.accounts %}
+                <option value="{{ acct.account }}" {{ 'selected' if form.to_account == acct.account }}>{{ acct.label }} · {{ acct.kind_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div id="kakeibo-category-field" {% if form.kind != 'expense' %}hidden{% endif %}>
+            <label for="tx-kakeibo-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Kakeibo category</label>
+            <select id="tx-kakeibo-category" name="kakeibo_category" {{ 'required' if form.kind != 'income' and form.kind != 'transfer' }}
+                    class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+              <option value="" disabled {{ 'selected' if not form.kakeibo_category }}>Select Kakeibo category…</option>
+              {% for key, meta in kakeibo_categories.items() %}
+                <option value="{{ key }}" {{ 'selected' if form.kakeibo_category == key }}>{{ meta.label }} · {{ meta.examples }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div id="category-field" {% if form.kind == 'transfer' %}hidden{% endif %}>
+            <label id="category-label" for="tx-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {{ 'Income category' if form.kind == 'income' else 'Sub-category (optional)' }}
+            </label>
+            <input id="tx-category" name="category" type="text" list="{{ 'income-suggestions' if form.kind == 'income' else 'expense-suggestions' }}"
+                   value="{{ form.category }}" placeholder="{{ 'Income:Salary' if form.kind == 'income' else 'e.g. Groceries' }}"
+                   class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            <p class="mt-1 text-[11px] text-slate-400">Sub-categories live inside the four Kakeibo groups, e.g. Expenses:Needs:Groceries.</p>
+          </div>
+
+          <button type="submit"
+                  class="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2">
+            Add transaction
+          </button>
+        </form>
+
+        <p class="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
+          Saved as a balanced double-entry Ledger entry, hashed with SHA-256 and encrypted with GPG.
+        </p>
+
+        <datalist id="expense-suggestions">
+          <option value="Food"></option>
+          <option value="Groceries"></option>
+          <option value="Rent"></option>
+          <option value="Utilities"></option>
+          <option value="Transport"></option>
+          <option value="Medicine"></option>
+          <option value="Dining Out"></option>
+          <option value="Clothes"></option>
+          <option value="Hobbies"></option>
+          <option value="Entertainment"></option>
+          <option value="Books"></option>
+          <option value="Courses"></option>
+          <option value="Museums"></option>
+          <option value="Concerts"></option>
+          <option value="Home Repairs"></option>
+          <option value="Medical Fees"></option>
+        </datalist>
+        <datalist id="income-suggestions">
+          <option value="Income:Salary"></option>
+          <option value="Income:Freelance"></option>
+          <option value="Income:Interest"></option>
+          <option value="Income:Gifts"></option>
+          <option value="Income:Other"></option>
+        </datalist>
+        {% else %}
+          <div class="mt-5 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-6 text-center">
+            <p class="text-sm font-semibold text-slate-900">Add an account first</p>
+            <p class="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
+              Create a bank, e-wallet or cash account with its opening balance, then record transactions against it.
+            </p>
+            <a href="{{ url_for('accounts') }}"
+               class="mt-4 inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700">
+              Add account
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Transactions -->
+    <section class="lg:col-span-3">
+      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <h2 class="text-base font-semibold text-slate-900">Transactions</h2>
+          <span class="text-xs font-medium text-slate-400">{{ transactions | length }} total</span>
+        </div>
+
+        {% if transactions %}
+          <ul class="max-h-[36rem] divide-y divide-slate-100 overflow-y-auto">
+            {% for tx in transactions %}
+              <li class="flex items-center justify-between gap-4 px-6 py-3.5">
+                <div class="flex min-w-0 items-start gap-3">
+                  <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ 'bg-rose-50 text-rose-500' if tx.kind == 'expense' else ('bg-emerald-50 text-emerald-600' if tx.kind == 'income' else 'bg-slate-100 text-slate-500') }}">
+                    {% if tx.kind == 'income' %}
+                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 19.5v-15m0 0-6 6m6-6 6 6" />
+                      </svg>
+                    {% elif tx.kind == 'transfer' %}
+                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0 4.5-4.5M3 16.5h13.5m0-13.5L21 7.5m0 0-4.5 4.5M21 7.5H7.5" />
+                      </svg>
+                    {% else %}
+                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m0 0 6-6m-6 6-6-6" />
+                      </svg>
+                    {% endif %}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <p class="truncate text-sm font-medium text-slate-900">{{ tx.description }}</p>
+                      {% if tx.kind == 'expense' and tx.kakeibo_label %}
+                        <span class="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold {% if tx.kakeibo_key == 'needs' %}bg-emerald-50 text-emerald-700{% elif tx.kakeibo_key == 'wants' %}bg-amber-50 text-amber-700{% elif tx.kakeibo_key == 'culture' %}bg-violet-50 text-violet-700{% elif tx.kakeibo_key == 'unexpected' %}bg-rose-50 text-rose-700{% else %}bg-slate-100 text-slate-500{% endif %}">{{ tx.kakeibo_label }}</span>
+                      {% endif %}
+                    </div>
+                    <p class="mt-0.5 truncate text-xs text-slate-400">{{ tx.date }} · {{ tx.detail }}</p>
+                  </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                  <p class="shrink-0 text-sm font-semibold tabular-nums {{ tx.amount_class }}">{{ tx.amount_display }}</p>
+                  <a href="{{ url_for('edit_transaction', index=tx.index) }}"
+                     class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                     aria-label="Edit {{ tx.description }}" title="Edit transaction">
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
+                    </svg>
+                    Edit
+                  </a>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="px-6 py-16 text-center">
+            <div class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-slate-400">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 0 0-2.25-2.25H15a3 3 0 1 1-6 0H5.25A2.25 2.25 0 0 0 3 12m18 0v6a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 9m18 0V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v3" />
+              </svg>
+            </div>
+            <p class="mt-4 text-sm font-semibold text-slate-900">No transactions yet</p>
+            <p class="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
+              Add your first expense, income entry, or transfer with the form to start your ledger.
+            </p>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("transaction-form");
+  if (!form) return;
+
+  var accountLabel = document.getElementById("account-label");
+  var categoryField = document.getElementById("category-field");
+  var categoryLabel = document.getElementById("category-label");
+  var categoryInput = document.getElementById("tx-category");
+  var kakeiboField = document.getElementById("kakeibo-category-field");
+  var kakeiboSelect = document.getElementById("tx-kakeibo-category");
+  var toAccountField = document.getElementById("to-account-field");
+  var toAccountSelect = document.getElementById("tx-to-account");
+
+  var copy = {
+    expense: { account: "Paid from", category: "Sub-category (optional)", placeholder: "e.g. Groceries", list: "expense-suggestions" },
+    income: { account: "Deposited to", category: "Income category", placeholder: "Income:Salary", list: "income-suggestions" },
+    transfer: { account: "From account" }
+  };
+
+  function sync() {
+    var checked = form.querySelector('input[name="kind"]:checked');
+    var kind = checked ? checked.value : "expense";
+    var c = copy[kind] || copy.expense;
+
+    accountLabel.textContent = c.account;
+
+    if (kind === "transfer") {
+      categoryField.hidden = true;
+      toAccountField.hidden = false;
+      if (toAccountSelect) toAccountSelect.required = true;
+      if (kakeiboField) kakeiboField.hidden = true;
+      if (kakeiboSelect) kakeiboSelect.required = false;
+    } else {
+      categoryField.hidden = false;
+      toAccountField.hidden = true;
+      if (toAccountSelect) toAccountSelect.required = false;
+      categoryLabel.textContent = c.category;
+      categoryInput.placeholder = c.placeholder;
+      categoryInput.setAttribute("list", c.list);
+      if (kind === "expense") {
+        if (kakeiboField) kakeiboField.hidden = false;
+        if (kakeiboSelect) kakeiboSelect.required = true;
+      } else {
+        if (kakeiboField) kakeiboField.hidden = true;
+        if (kakeiboSelect) kakeiboSelect.required = false;
+      }
+    }
+  }
+
+  form.querySelectorAll('input[name="kind"]').forEach(function (radio) {
+    radio.addEventListener("change", sync);
+  });
+  sync();
+})();
+</script>
+{% endblock %}
