@@ -56,21 +56,16 @@ See `deployment/deployment-checklist.md` for complete server setup.
 ```bash
 cd ~/Projects/stewardbooks
 
-# Create and activate virtual environment
+# 1. Setup (only once)
 python3 -m venv .venv
-source .venv/bin/activate
-
-# Install dependencies (includes Gunicorn for production testing)
-pip install -r requirements.txt
-
-# Build CSS (run again after changing Tailwind classes in templates)
+.venv/bin/pip install -r requirements.txt
 ./build-css.sh
 
-# Run development server
-flask --app app run --debug
+# 2. Run the app
+./startsb
 ```
 
-Visit `http://127.0.0.1:5000`. Use the console mail backend — magic links are printed to the terminal.
+The `./startsb` script activates the virtual environment and runs Flask in debug mode at **http://127.0.0.1:5000**. Magic links are printed to the terminal (no real SMTP needed in development).
 
 The app will auto-create `instance/` files (database, GPG key, etc.) on first run.
 

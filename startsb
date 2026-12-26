@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# startsb — Start StewardBooks in development mode
+# Activates the virtual environment and runs the Flask dev server with debug mode.
+
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+if [[ ! -d ".venv" ]]; then
+    echo "Error: Virtual environment not found. Run the setup steps first:"
+    echo "  python3 -m venv .venv"
+    echo "  .venv/bin/pip install -r requirements.txt"
+    echo "  ./build-css.sh"
+    exit 1
+fi
+
+echo "Starting StewardBooks..."
+echo "Virtual environment activated."
+echo "Server will run at http://127.0.0.1:5000"
+echo "Press Ctrl+C to stop."
+echo "------------------------------------------------------------"
+
+source .venv/bin/activate
+flask --app app run --debug
