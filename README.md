@@ -1,6 +1,11 @@
 # StewardBooks
 
-A clean, mindful personal finance web app built around the Japanese **Kakeibo** budgeting method. It emphasizes manual transaction entry, monthly planning, and reflective end-of-month reviews rather than automation.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![GitHub stars](https://img.shields.io/github/stars/mikefoong/stewardbooks.svg)](https://github.com/mikefoong/stewardbooks/stargazers)
+
+**A clean, mindful personal finance web app** built around the Japanese **Kakeibo** budgeting philosophy.
+
+It focuses on intentional spending through monthly planning, categorized manual transaction entry, and structured end-of-month reflection — rather than automatic bank imports.
 
 ## Features
 
