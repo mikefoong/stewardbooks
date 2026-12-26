@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # startsb — Start StewardBooks in development mode
-# Activates the virtual environment and runs the Flask dev server with debug mode.
+# - Automatically rebuilds Tailwind CSS
+# - Activates the virtual environment
+# - Runs Flask on port 5051 with debug mode
 
 set -euo pipefail
 
@@ -14,11 +16,14 @@ if [[ ! -d ".venv" ]]; then
     exit 1
 fi
 
+echo "Building Tailwind CSS..."
+./build-css.sh
+
 echo "Starting StewardBooks..."
 echo "Virtual environment activated."
-echo "Server will run at http://127.0.0.1:5000"
+echo "Server running at http://127.0.0.1:5051"
 echo "Press Ctrl+C to stop."
 echo "------------------------------------------------------------"
 
 source .venv/bin/activate
-flask --app app run --debug
+flask --app app run --debug --port 5051

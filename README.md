@@ -65,7 +65,7 @@ python3 -m venv .venv
 ./startsb
 ```
 
-The `./startsb` script activates the virtual environment and runs Flask in debug mode at **http://127.0.0.1:5000**. Magic links are printed to the terminal (no real SMTP needed in development).
+The `./startsb` script automatically rebuilds Tailwind CSS, activates the virtual environment, and runs Flask in debug mode on **port 5051** (`http://127.0.0.1:5051`). Magic links are printed to the terminal (no real SMTP needed in development).
 
 The app will auto-create `instance/` files (database, GPG key, etc.) on first run.
 
