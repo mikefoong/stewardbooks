@@ -1,21 +1,5 @@
 {% extends "base.html" %}
 
-{% block head %}
-{{ super() }}
-<!-- Apache ECharts for financial visualizations -->
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
-<style>
-  .chart-container {
-    height: 420px;
-    min-height: 420px;
-  }
-  .sankey-container {
-    height: 520px;
-    min-height: 520px;
-  }
-</style>
-{% endblock %}
-
 {% block title %}Ledger · StewardBooks{% endblock %}
 
 {% block content %}
@@ -76,56 +60,6 @@
       <p class="mt-1 text-xs text-slate-400">{{ summary.count }} transaction{{ '' if summary.count == 1 else 's' }} recorded</p>
     </div>
   </div>
-
-  <!-- Financial Insights & Trends -->
-  {% if not ledger_error %}
-  <section class="mt-10" aria-labelledby="insights-heading">
-    <div class="mb-6 flex items-center justify-between">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">INSIGHTS</p>
-        <h2 id="insights-heading" class="text-2xl font-semibold tracking-tight text-slate-900">Financial Flow & Trends</h2>
-      </div>
-      <a href="{{ url_for('kakeibo') }}" 
-         class="text-sm font-medium text-brand-600 hover:text-brand-700 flex items-center gap-1">
-        Full Kakeibo Review →
-      </a>
-    </div>
-
-    <!-- Sankey Overview -->
-    <div class="mb-10 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h3 class="mb-4 text-lg font-semibold text-slate-900">Money Flow Overview (Sankey)</h3>
-      <div id="sankey-chart" class="sankey-container w-full"></div>
-    </div>
-
-    <!-- Supporting Charts Grid -->
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      
-      <!-- Net Worth Trend -->
-      <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h3 class="mb-4 text-lg font-semibold text-slate-900">Net Worth Trend</h3>
-        <div id="networth-chart" class="chart-container w-full"></div>
-      </div>
-
-      <!-- Income vs Expenses -->
-      <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h3 class="mb-4 text-lg font-semibold text-slate-900">Income vs Spending Trend</h3>
-        <div id="income-expense-chart" class="chart-container w-full"></div>
-      </div>
-
-      <!-- Spending by Group -->
-      <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h3 class="mb-4 text-lg font-semibold text-slate-900">Spending by Kakeibo Group</h3>
-        <div id="group-pie-chart" class="chart-container w-full"></div>
-      </div>
-
-      <!-- Budget Utilization -->
-      <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h3 class="mb-4 text-lg font-semibold text-slate-900">Budget Utilization</h3>
-        <div id="budget-chart" class="chart-container w-full"></div>
-      </div>
-    </div>
-  </section>
-  {% endif %}
 
   <!-- Kakeibo monthly review -->
   {% if not ledger_error %}
@@ -586,6 +520,8 @@
 // === Financial Charts using ECharts ===
 document.addEventListener('DOMContentLoaded', function () {
 
+  const chartData = {{ chart_data|tojson }};
+
   // Color palette matching the Kakeibo theme
   const colors = {
     needs: '#10b981',
@@ -596,12 +532,20 @@ document.addEventListener('DOMContentLoaded', function () {
     income: '#22c55e'
   };
 
-  // 1. Sankey Chart - Money Flow Overview
+  // 1. Sankey Chart - Money Flow Overview (now uses real data)
   const sankeyChart = echarts.init(document.getElementById('sankey-chart'), null, { renderer: 'canvas' });
   
   const sankeyOption = {
     title: { text: '', top: 10, left: 10 },
-    tooltip: { trigger: 'item' },
+    tooltip: { 
+      trigger: 'item',
+      formatter: function(params) {
+        if (params.dataType === 'edge') {
+          return `${params.data.source} → ${params.data.target}<br/>$${params.data.value}`;
+        }
+        return params.name;
+      }
+    },
     series: [{
       type: 'sankey',
       layout: 'none',
@@ -609,62 +553,72 @@ document.addEventListener('DOMContentLoaded', function () {
       nodeWidth: 18,
       nodeGap: 12,
       lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.6 },
-      data: [
-        { name: 'Salary' },
-        { name: 'Freelance' },
-        { name: 'Needs' },
-        { name: 'Wants' },
-        { name: 'Culture' },
-        { name: 'Unexpected' },
-        { name: 'Savings' },
-        { name: 'Investments' }
-      ],
-      links: [
-        { source: 'Salary', target: 'Needs', value: 1250 },
-        { source: 'Salary', target: 'Wants', value: 680 },
-        { source: 'Salary', target: 'Culture', value: 320 },
-        { source: 'Salary', target: 'Unexpected', value: 150 },
-        { source: 'Salary', target: 'Savings', value: 850 },
-        { source: 'Freelance', target: 'Wants', value: 420 },
-        { source: 'Freelance', target: 'Savings', value: 280 },
-        { source: 'Needs', target: 'Savings', value: 80 },
-        { source: 'Wants', target: 'Investments', value: 90 }
-      ],
+      data: chartData.sankey.nodes,
+      links: chartData.sankey.links,
       label: { fontSize: 13, color: '#334155' }
     }]
   };
   sankeyChart.setOption(sankeyOption);
 
-  // 2. Net Worth Trend
+  // Make Sankey interactive - clicking a node filters transactions below (placeholder for future)
+  sankeyChart.on('click', function(params) {
+    if (params.dataType === 'node') {
+      console.log('Clicked node:', params.name);
+      // Future: filter transaction list by this category
+      alert(`Clicked ${params.name} — filtering transactions by this flow coming soon!`);
+    }
+  });
+
+  // 2. Net Worth Trend (real trend data)
   const networthChart = echarts.init(document.getElementById('networth-chart'));
   networthChart.setOption({
     tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] },
+    xAxis: { type: 'category', data: chartData.net_worth_trend.months },
     yAxis: { type: 'value', axisLabel: { formatter: '${value}k' } },
     series: [{
       name: 'Net Worth',
       type: 'line',
-      data: [12.4, 14.1, 13.8, 16.2, 18.5, 21.3],
+      data: chartData.net_worth_trend.values,
       smooth: true,
       lineStyle: { color: '#3b82f6', width: 4 },
       areaStyle: { color: 'rgba(59, 130, 246, 0.15)' }
     }]
   });
 
-  // 3. Income vs Expenses Trend
+  // Click handler for trend chart
+  networthChart.on('click', function(params) {
+    console.log('Trend clicked at month:', params.name);
+    alert(`Net worth in ${params.name}: $${params.value}k — detailed monthly breakdown coming soon!`);
+  });
+
+  // 3. Income vs Expenses Trend (real data)
   const trendChart = echarts.init(document.getElementById('income-expense-chart'));
   trendChart.setOption({
     tooltip: { trigger: 'axis' },
     legend: { data: ['Income', 'Expenses'] },
-    xAxis: { type: 'category', data: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] },
+    xAxis: { type: 'category', data: chartData.income_expense_trend.months },
     yAxis: { type: 'value' },
     series: [
-      { name: 'Income', type: 'bar', data: [3200, 4100, 2800, 3500, 3900, 4200], color: '#22c55e' },
-      { name: 'Expenses', type: 'bar', data: [1850, 2100, 1680, 1950, 2200, 1740], color: '#ef4444' }
+      { 
+        name: 'Income', 
+        type: 'bar', 
+        data: chartData.income_expense_trend.income, 
+        color: '#22c55e' 
+      },
+      { 
+        name: 'Expenses', 
+        type: 'bar', 
+        data: chartData.income_expense_trend.expenses, 
+        color: '#ef4444' 
+      }
     ]
   });
 
-  // 4. Spending by Kakeibo Group (Donut)
+  trendChart.on('click', function(params) {
+    alert(`Clicked ${params.seriesName} for ${params.name}: $${params.value}`);
+  });
+
+  // 4. Spending by Kakeibo Group (Donut - real data)
   const pieChart = echarts.init(document.getElementById('group-pie-chart'));
   pieChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: ${c} ({d}%)' },
@@ -672,28 +626,27 @@ document.addEventListener('DOMContentLoaded', function () {
     series: [{
       type: 'pie',
       radius: ['45%', '75%'],
-      data: [
-        { value: 1240, name: 'Needs', itemStyle: { color: colors.needs } },
-        { value: 890, name: 'Wants', itemStyle: { color: colors.wants } },
-        { value: 450, name: 'Culture', itemStyle: { color: colors.culture } },
-        { value: 210, name: 'Unexpected', itemStyle: { color: colors.unexpected } }
-      ]
+      data: chartData.spending_by_group
     }]
   });
 
-  // 5. Budget Utilization
+  pieChart.on('click', function(params) {
+    alert(`Clicked ${params.name} spending: $${params.value} (${params.percent}%) — showing related transactions coming soon!`);
+  });
+
+  // 5. Budget Utilization (real data)
   const budgetChart = echarts.init(document.getElementById('budget-chart'));
   budgetChart.setOption({
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     xAxis: { type: 'value', max: 100 },
     yAxis: { 
       type: 'category', 
-      data: ['Rent', 'Groceries', 'Transport', 'Dining', 'Entertainment'],
+      data: chartData.budget_utilization.categories,
       axisLabel: { fontSize: 12 }
     },
     series: [{
       type: 'bar',
-      data: [92, 78, 65, 45, 125],
+      data: chartData.budget_utilization.percent_used,
       color: '#64748b',
       label: { show: true, position: 'right', formatter: '{c}%' }
     }]

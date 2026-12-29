@@ -45,6 +45,7 @@ from ledger import (
     ensure_gpg_key,
     evaluate_kakeibo,
     format_money,
+    get_chart_data,
     kakeibo_group_from_account,
     month_label,
     normalize_account_edits,
@@ -713,6 +714,7 @@ def _render_dashboard(form_values: dict | None = None, error: str = "", status: 
             budget_report=_prepare_budget_report(transactions, budgets),
             kakeibo_report=kakeibo_report,
             kakeibo_categories=KAKEIBO_CATEGORIES,
+            chart_data=get_chart_data(transactions, kakeibo_report, budgets),
         ),
         status,
     )
@@ -722,6 +724,13 @@ def _render_dashboard(form_values: dict | None = None, error: str = "", status: 
 @login_required
 def dashboard():
     return _render_dashboard()
+
+
+@app.get("/insights")
+@login_required
+def insights():
+    """Dedicated page for financial charts, trends, and Sankey money flow visualization."""
+    return _render_dashboard()  # Reuses the same rich context (chart_data, kakeibo_report, etc.)
 
 
 def _render_accounts(

@@ -20,6 +20,8 @@
         {% if current_user %}
           <a href="{{ url_for('dashboard') }}"
              class="{{ 'text-brand-600' if request.endpoint == 'dashboard' else 'text-slate-600 hover:text-slate-900' }}">Ledger</a>
+          <a href="{{ url_for('insights') }}"
+             class="{{ 'text-brand-600' if request.endpoint == 'insights' else 'text-slate-600 hover:text-slate-900' }}">Insights</a>
           <a href="{{ url_for('kakeibo') }}"
              class="{{ 'text-brand-600' if request.endpoint == 'kakeibo' else 'text-slate-600 hover:text-slate-900' }}">Kakeibo</a>
           <a href="{{ url_for('accounts') }}"
