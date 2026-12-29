@@ -80,7 +80,7 @@
 
       <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 class="mb-4 text-lg font-semibold text-slate-900">Budget Utilization</h3>
-        <div id="budget-chart" class="chart-container" style="width: 100%; height: 460px; min-height: 460px;"></div>
+        <div id="budget-chart" class="chart-container" style="width: 100%; height: 520px; min-height: 520px;"></div>
       </div>
     </div>
 
@@ -185,17 +185,30 @@ window.addEventListener('load', function () {
     });
     console.log("✅ Spending by group chart rendered");
 
-    // Budget Utilization
+    // Budget Utilization (increased height and better config for horizontal bars)
     const budgetChart = echarts.init(document.getElementById('budget-chart'));
     budgetChart.setOption({
+      title: { text: 'Budget Utilization (%)', left: 'center' },
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      xAxis: { type: 'value', max: 130 },
-      yAxis: { type: 'category', data: chartData.budget_utilization.categories },
+      grid: { left: '25%', right: '15%', containLabel: true },
+      xAxis: { type: 'value', max: 150 },
+      yAxis: { 
+        type: 'category', 
+        data: chartData.budget_utilization.categories, 
+        axisLabel: { fontSize: 13, padding: [0, 10, 0, 0] } 
+      },
       series: [{
         type: 'bar',
         data: chartData.budget_utilization.percent_used,
         color: '#64748b',
-        label: { show: true, position: 'right', formatter: '{c}%' }
+        barWidth: '65%',
+        label: { 
+          show: true, 
+          position: 'right', 
+          formatter: '{c}%',
+          fontSize: 12,
+          color: '#334155'
+        }
       }]
     });
     console.log("✅ Budget utilization chart rendered");
