@@ -77,107 +77,132 @@
 
 <script>
 // === Financial Charts using ECharts ===
+console.log("🚀 Insights page JS loaded");
+
 document.addEventListener('DOMContentLoaded', function () {
-  const chartData = {{ chart_data|tojson }};
+  console.log("📊 DOM ready, initializing charts...");
+
+  if (typeof echarts === 'undefined') {
+    console.error("❌ ECharts not loaded");
+    document.getElementById('sankey-chart').innerHTML = 
+      '<div class="flex items-center justify-center h-full text-red-500">Failed to load charting library</div>';
+    return;
+  }
+
+  const chartData = {{ chart_data|tojson | safe }};
+  console.log("📈 Chart data received:", Object.keys(chartData));
 
   const colors = {
     needs: '#10b981', wants: '#f59e0b', culture: '#8b5cf6', 
     unexpected: '#ef4444', savings: '#3b82f6'
   };
 
-  // Sankey - Money Flow
-  const sankeyChart = echarts.init(document.getElementById('sankey-chart'));
-  sankeyChart.setOption({
-    tooltip: { trigger: 'item', formatter: function(p) { 
-      return p.dataType === 'edge' ? `${p.data.source} → ${p.data.target}<br/>$${p.data.value}` : p.name;
-    }},
-    series: [{
-      type: 'sankey',
-      layout: 'none',
-      emphasis: { focus: 'adjacency' },
-      nodeWidth: 20,
-      nodeGap: 15,
-      lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.65 },
-      data: chartData.sankey.nodes,
-      links: chartData.sankey.links,
-      label: { fontSize: 13, color: '#1e2937', fontWeight: 500 }
-    }]
-  });
+  try {
+    // Sankey - Money Flow
+    const sankeyChart = echarts.init(document.getElementById('sankey-chart'), null, { renderer: 'canvas' });
+    sankeyChart.setOption({
+      tooltip: { 
+        trigger: 'item', 
+        formatter: function(p) { 
+          return p.dataType === 'edge' 
+            ? `${p.data.source} → ${p.data.target}<br/>$${p.data.value}` 
+            : p.name;
+        }
+      },
+      series: [{
+        type: 'sankey',
+        layout: 'none',
+        emphasis: { focus: 'adjacency' },
+        nodeWidth: 20,
+        nodeGap: 15,
+        lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.65 },
+        data: chartData.sankey.nodes,
+        links: chartData.sankey.links,
+        label: { fontSize: 13, color: '#1e2937', fontWeight: 500 }
+      }]
+    });
+    console.log("✅ Sankey chart rendered");
 
-  sankeyChart.on('click', function(params) {
-    if (params.dataType === 'node' || params.dataType === 'edge') {
-      const name = params.name || (params.data && (params.data.source + ' → ' + params.data.target));
-      alert(`Flow: ${name}\n\nThis flow represents $${params.data ? params.data.value : '—'} in your financial movement.\n\nDeeper drill-down coming in future updates.`);
-    }
-  });
+    // Net Worth Trend
+    const networthChart = echarts.init(document.getElementById('networth-chart'));
+    networthChart.setOption({
+      tooltip: { trigger: 'axis' },
+      xAxis: { type: 'category', data: chartData.net_worth_trend.months },
+      yAxis: { type: 'value', axisLabel: { formatter: '${value}k' } },
+      series: [{
+        name: 'Net Worth',
+        type: 'line',
+        data: chartData.net_worth_trend.values,
+        smooth: true,
+        lineStyle: { color: '#3b82f6', width: 4 },
+        areaStyle: { color: 'rgba(59, 130, 246, 0.12)' }
+      }]
+    });
+    console.log("✅ Net worth trend rendered");
 
-  // Net Worth Trend
-  const networthChart = echarts.init(document.getElementById('networth-chart'));
-  networthChart.setOption({
-    tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: chartData.net_worth_trend.months },
-    yAxis: { type: 'value', axisLabel: { formatter: '${value}k' } },
-    series: [{
-      name: 'Net Worth',
-      type: 'line',
-      data: chartData.net_worth_trend.values,
-      smooth: true,
-      lineStyle: { color: '#3b82f6', width: 4 },
-      areaStyle: { color: 'rgba(59, 130, 246, 0.12)' }
-    }]
-  });
+    // Income vs Expenses
+    const trendChart = echarts.init(document.getElementById('income-expense-chart'));
+    trendChart.setOption({
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['Income', 'Expenses'] },
+      xAxis: { type: 'category', data: chartData.income_expense_trend.months },
+      yAxis: { type: 'value' },
+      series: [
+        { name: 'Income', type: 'bar', data: chartData.income_expense_trend.income, color: '#22c55e' },
+        { name: 'Expenses', type: 'bar', data: chartData.income_expense_trend.expenses, color: '#ef4444' }
+      ]
+    });
+    console.log("✅ Income vs expenses chart rendered");
 
-  networthChart.on('click', (p) => alert(`Net Worth in ${p.name}: $${p.value}k`));
+    // Spending by Group (Donut)
+    const pieChart = echarts.init(document.getElementById('group-pie-chart'));
+    pieChart.setOption({
+      tooltip: { trigger: 'item', formatter: '{b}: ${c} ({d}%)' },
+      legend: { bottom: 0, left: 'center' },
+      series: [{
+        type: 'pie',
+        radius: ['45%', '75%'],
+        data: chartData.spending_by_group
+      }]
+    });
+    console.log("✅ Spending by group chart rendered");
 
-  // Income vs Expenses
-  const trendChart = echarts.init(document.getElementById('income-expense-chart'));
-  trendChart.setOption({
-    tooltip: { trigger: 'axis' },
-    legend: { data: ['Income', 'Expenses'] },
-    xAxis: { type: 'category', data: chartData.income_expense_trend.months },
-    yAxis: { type: 'value' },
-    series: [
-      { name: 'Income', type: 'bar', data: chartData.income_expense_trend.income, color: '#22c55e' },
-      { name: 'Expenses', type: 'bar', data: chartData.income_expense_trend.expenses, color: '#ef4444' }
-    ]
-  });
+    // Budget Utilization
+    const budgetChart = echarts.init(document.getElementById('budget-chart'));
+    budgetChart.setOption({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      xAxis: { type: 'value', max: 130 },
+      yAxis: { type: 'category', data: chartData.budget_utilization.categories },
+      series: [{
+        type: 'bar',
+        data: chartData.budget_utilization.percent_used,
+        color: '#64748b',
+        label: { show: true, position: 'right', formatter: '{c}%' }
+      }]
+    });
+    console.log("✅ Budget utilization chart rendered");
 
-  trendChart.on('click', (p) => alert(`${p.seriesName} in ${p.name}: $${p.value}`));
+    // Make charts responsive
+    window.addEventListener('resize', () => {
+      sankeyChart.resize();
+      networthChart.resize();
+      trendChart.resize();
+      pieChart.resize();
+      budgetChart.resize();
+    });
 
-  // Spending by Group (Donut)
-  const pieChart = echarts.init(document.getElementById('group-pie-chart'));
-  pieChart.setOption({
-    tooltip: { trigger: 'item', formatter: '{b}: ${c} ({d}%)' },
-    legend: { bottom: 0, left: 'center' },
-    series: [{
-      type: 'pie',
-      radius: ['45%', '75%'],
-      data: chartData.spending_by_group
-    }]
-  });
+    console.log("🎉 All charts initialized successfully!");
 
-  pieChart.on('click', (p) => {
-    alert(`${p.name} spending: $${p.value} (${p.percent}% of total)`);
-  });
-
-  // Budget Utilization
-  const budgetChart = echarts.init(document.getElementById('budget-chart'));
-  budgetChart.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    xAxis: { type: 'value', max: 130 },
-    yAxis: { type: 'category', data: chartData.budget_utilization.categories },
-    series: [{
-      type: 'bar',
-      data: chartData.budget_utilization.percent_used,
-      color: '#64748b',
-      label: { show: true, position: 'right', formatter: '{c}%' }
-    }]
-  });
-
-  window.addEventListener('resize', () => {
-    sankeyChart.resize(); networthChart.resize(); trendChart.resize();
-    pieChart.resize(); budgetChart.resize();
-  });
+  } catch (e) {
+    console.error("❌ Chart initialization failed:", e);
+    document.getElementById('sankey-chart').innerHTML = 
+      `<div class="flex h-full items-center justify-center text-red-500 p-8">
+        <div>
+          <p class="font-medium">Chart rendering error</p>
+          <p class="text-sm mt-2">${e.message}</p>
+        </div>
+      </div>`;
+  }
 });
 </script>
 {% endblock %}
