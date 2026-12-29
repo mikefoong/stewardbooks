@@ -4,7 +4,7 @@
 
 {% block head %}
 {{ super() }}
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="{{ url_for('static', filename='js/echarts.min.js') }}"></script>
 <style>
   .chart-container {
     height: 420px;
@@ -84,8 +84,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (typeof echarts === 'undefined') {
     console.error("❌ ECharts not loaded");
-    document.getElementById('sankey-chart').innerHTML = 
-      '<div class="flex items-center justify-center h-full text-red-500">Failed to load charting library</div>';
+    const container = document.getElementById('sankey-chart');
+    if (container) container.innerHTML = 
+      '<div class="flex h-full items-center justify-center text-red-500 p-8 text-center">' +
+      '<div><p class="font-medium">Failed to load charting library</p>' +
+      '<p class="text-sm mt-2">Check browser console for details (F12)</p></div></div>';
     return;
   }
 
