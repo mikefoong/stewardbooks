@@ -4,7 +4,6 @@
 
 {% block head %}
 {{ super() }}
-<script src="{{ url_for('static', filename='js/echarts.min.js') }}"></script>
 <style>
   .chart-container {
     height: 420px;
@@ -15,6 +14,11 @@
     min-height: 560px;
   }
 </style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/echarts.min.js') }}"></script>
+{{ super() }}
 {% endblock %}
 
 {% block content %}
