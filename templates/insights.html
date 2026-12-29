@@ -5,13 +5,18 @@
 {% block head %}
 {{ super() }}
 <style>
-  .chart-container {
-    height: 420px;
-    min-height: 420px;
+  .chart-container, .sankey-container {
+    width: 100% !important;
+    height: 460px !important;
+    min-height: 460px !important;
+    border: 2px dashed #e2e8f0;
+    background: #f8fafc;
+    border-radius: 16px;
+    position: relative;
   }
   .sankey-container {
-    height: 560px;
-    min-height: 560px;
+    height: 580px !important;
+    min-height: 580px !important;
   }
 </style>
 {% endblock %}
@@ -24,6 +29,7 @@
 {% block content %}
 <div class="mx-auto max-w-6xl px-6 py-10">
 
+<!-- ECharts library -->
 <script src="{{ url_for('static', filename='js/echarts.min.js') }}"></script>
 
   <div class="flex items-center justify-between">
@@ -51,7 +57,7 @@
         <h2 class="text-2xl font-semibold text-slate-900">Money Flow Overview</h2>
         <p class="text-sm text-slate-500">Income → Spending Groups → Savings &amp; Investments</p>
       </div>
-      <div id="sankey-chart" class="sankey-container w-full"></div>
+      <div id="sankey-chart" class="sankey-container" style="width: 100%; height: 580px; min-height: 580px;"></div>
     </div>
 
     <!-- Supporting Charts -->
@@ -59,22 +65,22 @@
       
       <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 class="mb-4 text-lg font-semibold text-slate-900">Net Worth Trend</h3>
-        <div id="networth-chart" class="chart-container w-full"></div>
+        <div id="networth-chart" class="chart-container" style="width: 100%; height: 460px; min-height: 460px;"></div>
       </div>
 
       <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 class="mb-4 text-lg font-semibold text-slate-900">Income vs Spending Trend</h3>
-        <div id="income-expense-chart" class="chart-container w-full"></div>
+        <div id="income-expense-chart" class="chart-container" style="width: 100%; height: 460px; min-height: 460px;"></div>
       </div>
 
       <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 class="mb-4 text-lg font-semibold text-slate-900">Spending by Kakeibo Group</h3>
-        <div id="group-pie-chart" class="chart-container w-full"></div>
+        <div id="group-pie-chart" class="chart-container" style="width: 100%; height: 460px; min-height: 460px;"></div>
       </div>
 
       <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 class="mb-4 text-lg font-semibold text-slate-900">Budget Utilization</h3>
-        <div id="budget-chart" class="chart-container w-full"></div>
+        <div id="budget-chart" class="chart-container" style="width: 100%; height: 460px; min-height: 460px;"></div>
       </div>
     </div>
 
@@ -85,16 +91,18 @@
 // === Financial Charts using ECharts ===
 console.log("🚀 Insights page JS loaded");
 
-document.addEventListener('DOMContentLoaded', function () {
-  console.log("📊 DOM ready, initializing charts...");
+window.addEventListener('load', function () {
+  console.log("📊 Window loaded, initializing charts...");
 
+  const sankeyContainer = document.getElementById('sankey-chart');
   if (typeof echarts === 'undefined') {
     console.error("❌ ECharts not loaded");
-    const container = document.getElementById('sankey-chart');
-    if (container) container.innerHTML = 
-      '<div class="flex h-full items-center justify-center text-red-500 p-8 text-center">' +
-      '<div><p class="font-medium">Failed to load charting library</p>' +
-      '<p class="text-sm mt-2">Check browser console for details (F12)</p></div></div>';
+    if (sankeyContainer) {
+      sankeyContainer.innerHTML = 
+        '<div class="flex h-full items-center justify-center text-red-500 p-8 text-center border border-red-200 rounded-2xl">' +
+        '<div class="text-center"><p class="font-medium">Failed to load charting library</p>' +
+        '<p class="text-sm mt-2 text-red-600">Check browser console (F12) for details.<br>Try refreshing the page.</p></div></div>';
+    }
     return;
   }
 
@@ -107,9 +115,10 @@ document.addEventListener('DOMContentLoaded', function () {
   };
 
   try {
-    // Sankey - Money Flow
+    // Sankey - Money Flow (prominent)
     const sankeyChart = echarts.init(document.getElementById('sankey-chart'), null, { renderer: 'canvas' });
     sankeyChart.setOption({
+      title: { text: 'Money Flow (Income → Categories → Savings)', left: 'center', top: 10, textStyle: { fontSize: 16 } },
       tooltip: { 
         trigger: 'item', 
         formatter: function(p) { 
@@ -122,12 +131,12 @@ document.addEventListener('DOMContentLoaded', function () {
         type: 'sankey',
         layout: 'none',
         emphasis: { focus: 'adjacency' },
-        nodeWidth: 20,
-        nodeGap: 15,
-        lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.65 },
+        nodeWidth: 24,
+        nodeGap: 18,
+        lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.75 },
         data: chartData.sankey.nodes,
         links: chartData.sankey.links,
-        label: { fontSize: 13, color: '#1e2937', fontWeight: 500 }
+        label: { fontSize: 13, color: '#1e2937', fontWeight: 500, padding: [3, 0] }
       }]
     });
     console.log("✅ Sankey chart rendered");
@@ -201,6 +210,16 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     console.log("🎉 All charts initialized successfully!");
+
+    // Force resize to fix compressed/long line rendering issue
+    setTimeout(() => {
+      sankeyChart.resize();
+      networthChart.resize();
+      trendChart.resize();
+      pieChart.resize();
+      budgetChart.resize();
+      console.log("🔧 Charts force-resized for proper dimensions");
+    }, 150);
 
   } catch (e) {
     console.error("❌ Chart initialization failed:", e);
