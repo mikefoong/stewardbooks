@@ -658,7 +658,8 @@ def _prepare_kakeibo_report(transactions, accounts, kakeibo_records, month_key: 
     }
 
 
-def _render_dashboard(form_values: dict | None = None, error: str = "", status: int = 200):
+def _render_dashboard(form_values: dict | None = None, error: str = "", status: int = 200, template: str = "dashboard.html"):
+    """Render dashboard or insights page with shared context."""
     user = current_user_row()
     if user is None:
         return redirect(url_for("login"))
@@ -698,7 +699,7 @@ def _render_dashboard(form_values: dict | None = None, error: str = "", status: 
 
     return (
         render_template(
-            "dashboard.html",
+            template,
             summary={
                 "balance": format_money(summary["balance"]),
                 "income": format_money(summary["income"]),
@@ -730,7 +731,7 @@ def dashboard():
 @login_required
 def insights():
     """Dedicated page for financial charts, trends, and Sankey money flow visualization."""
-    return _render_dashboard()  # Reuses the same rich context (chart_data, kakeibo_report, etc.)
+    return _render_dashboard(template="insights.html")
 
 
 def _render_accounts(
